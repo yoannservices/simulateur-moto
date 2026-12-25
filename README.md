@@ -1,6 +1,6 @@
 # Simulateur de moto
 
-Version : 1.0.0 (2026-12-25)
+Version : 1.0.1 (2026-12-25)
 
 Simulateur de moto 3D sur route de col, jouable dans le navigateur. (Ancien nom : Moto Rider, puis Simu Moto.)
 
@@ -30,10 +30,10 @@ Simulateur de moto 3D sur route de col, jouable dans le navigateur. (Ancien nom 
 Aucune installation : ouvrez `index.html` dans un navigateur, ou servez le dossier `public/web/` :
 
 ```bash
-npx --yes http-server . -p 5180 -c-1 -o
+python -m http.server 8000
 ```
 
-puis http://localhost:5180/loisirs/simulateur-moto/
+puis http://localhost:8000/loisirs/simulateur-moto/
 
 ## Structure
 
