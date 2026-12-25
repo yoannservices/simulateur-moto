@@ -1,0 +1,154 @@
+<!doctype html>
+<html class="sim" lang="fr" data-cat="loisirs" data-guide="1" data-hk-skip="map compass pause" data-lod="3">
+<head>
+<meta charset="utf-8" />
+<meta name="version" content="1.0.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Simulateur de moto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./assets/theme.css" />
+<link rel="stylesheet" href="./assets/simulateur.css" />
+<script src="./assets/loader.js" data-name="Simulateur de moto" data-driving="moto-rider" data-description="Choisis une moto et roule sur une route de col, avec plusieurs vues." data-controls="# Touches de base|Z S Q D / flèches : accélérer, freiner, tourner|C : caméra|R : retour sur la route|Échap : pause|# Touches du jeu|Manette : RT gaz · LT frein · stick gauche pencher · stick droit caméra · Y caméra · X replacer · Start pause" data-preload="../../assets/models/ducati-v4r.glb|../../assets/models/yamaha-r1.glb"></script>
+<script src="./assets/driving-base.js"></script>
+<script src="https://yoannservices.github.io/assets/site.js" data-project="loisirs/simulateur-moto/index.html"></script>
+<script src="./assets/gamepad.js" data-profile="mr"></script>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="menu accueil">
+<canvas id="c"></canvas>
+<canvas id="fx"></canvas>
+
+<!-- HUD : petits blocs alignés -->
+<button id="pause-btn" class="bloc bouton-petit" type="button">Pause</button>
+<div class="hud" id="top">
+  <div class="bloc bloc-route">
+    <span>km <b id="km">0,0</b></span>
+    <span>alt. <b id="alt">0</b> m</span>
+    <span id="info"></span>
+  </div>
+  <div class="cams" id="cams" role="group" aria-label="Vue">
+    <button data-cam="0" class="bloc on" type="button">3e pers.</button>
+    <button data-cam="1" class="bloc" type="button">Pilote</button>
+    <button data-cam="2" class="bloc" type="button">Roue avant</button>
+  </div>
+</div>
+<canvas id="mini" width="300" height="300" aria-label="Mini carte"></canvas>
+<div id="rec" class="bloc"><i></i>REC · CAM ROUE AVANT</div>
+<div id="msg"></div>
+<div id="touch">
+  <div class="g"><button id="tl">◀</button><button id="tr">▶</button></div>
+  <div class="g"><button id="tb">Frein</button><button id="tg">Gaz</button></div>
+</div>
+<div class="hud" id="bot">
+  <div id="dash" class="bloc" aria-label="Compteur">
+    <div class="vitesse"><b id="spd">0</b><small id="unit">km/h</small></div>
+    <div id="gear">N</div>
+    <div class="regime"><div class="piste"><div id="rpmf"></div></div><span id="rpmt">0 tr/min</span></div>
+  </div>
+  <div class="bloc" id="hint">C : vue · Glisser : tourner la vue · R : remettre sur la route · Échap : pause</div>
+</div>
+
+<!-- MENUS -->
+<div id="menu">
+  <!-- fond : papier de carte, courbes de niveau (dessinées par main.js) -->
+  <svg id="carte" class="fond" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+
+  <!-- Accueil -->
+  <section class="scr accueil-scr" id="s-home" aria-label="Accueil">
+    <div class="entete">
+      <p class="surtitre">Simulateur de moto · route de montagne</p>
+      <h1>Simulateur de moto</h1>
+      <span class="filet" aria-hidden="true"></span>
+      <p class="sous">Une moto, une route de montagne, la saison des cols.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="bouton principal" data-go="choice">Jouer</button>
+      <button type="button" class="bouton" data-go="settings">Réglages</button>
+      <button type="button" class="bouton" data-quit>Quitter</button>
+      <button type="button" class="menu-lien" data-go="keys">Commandes</button>
+    </div>
+    <figure class="profil">
+      <svg id="profil" viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <figcaption>Profil du premier col (environ 14 km) · altitude de <span id="alt-min"></span> à <span id="alt-max"></span></figcaption>
+    </figure>
+  </section>
+
+  <!-- Choix de la moto -->
+  <section class="scr" id="s-choice" aria-label="Choix de la moto" hidden>
+    <h2 class="titre-ecran">Choisir la moto</h2>
+    <div class="feuille">
+      <table class="tableau">
+        <thead><tr><th scope="col">Moto</th><th scope="col">Puissance</th><th scope="col">Poids</th><th scope="col">Vitesse</th></tr></thead>
+        <tbody id="bikes"></tbody>
+      </table>
+      <div class="reglages-rapides">
+        <div class="ligne-opt"><span class="libelle">Décor</span><div class="opt" id="optMode"></div></div>
+        <div class="ligne-opt"><span class="libelle">Lumière</span><div class="opt" id="optTime"></div></div>
+        <div class="ligne-opt"><span class="libelle">Aides</span><div class="opt" id="optAid"></div></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="bouton" data-back>Retour</button>
+      <button type="button" id="go" class="bouton principal">Partir</button>
+    </div>
+    <p class="note">Puissances et poids : valeurs constructeur arrondies. Simulation simplifiée, pas un modèle de course.</p>
+  </section>
+
+  <!-- Pause -->
+  <section class="scr" id="s-pause" aria-label="Pause" hidden>
+    <div class="feuille etroit">
+      <h2 class="titre-ecran">Pause</h2>
+      <p>La moto attend sur le bas-côté.</p>
+      <div class="colonne">
+        <button type="button" class="bouton principal" id="resume">Continuer</button>
+        <button type="button" class="bouton" id="reset">Recommencer</button>
+        <button type="button" class="bouton" data-go="settings">Réglages</button>
+        <button type="button" class="bouton" id="titre">Écran titre</button>
+        <button type="button" class="menu-lien" data-go="keys">Commandes</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Réglages (accessibles depuis l'accueil et la pause) -->
+  <section class="scr" id="s-settings" aria-label="Réglages" hidden>
+    <h2 class="titre-ecran">Réglages</h2>
+    <div class="feuille">
+      <div class="reglage"><span>Qualité graphique</span><div class="seg" data-q="mode"><button type="button" data-v="auto">Auto</button><button type="button" data-v="haut">Haut</button><button type="button" data-v="moyen">Moyen</button><button type="button" data-v="bas">Bas</button></div></div>
+      <div class="reglage"><span>Ombres</span><div class="seg" data-q="shadows"><button type="button" data-v="1">Oui</button><button type="button" data-v="0">Non</button></div></div>
+      <div class="reglage"><span>Distance d'affichage</span><div class="seg" data-q="dist"><button type="button" data-v="court">Courte</button><button type="button" data-v="normal">Normale</button><button type="button" data-v="long">Longue</button></div></div>
+      <div class="reglage"><span>Petits objets lointains</span><div class="seg" data-q="small"><button type="button" data-v="1">Oui</button><button type="button" data-v="0">Non</button></div></div>
+      <div class="reglage"><span>Images par seconde</span><div class="seg" data-q="fps30"><button type="button" data-v="0">60</button><button type="button" data-v="1">30</button></div></div>
+      <div class="reglage"><span>Guidage de conduite</span><div class="seg" data-q="guide"><button type="button" data-v="haut">Flèche</button><button type="button" data-v="sol">Tracé au sol</button><button type="button" data-v="both">Les deux</button><button type="button" data-v="none">Rien</button></div></div>
+      <div class="reglage"><span>Son (touche M)</span><div class="seg"><button type="button" id="snd">Son activé</button></div></div>
+      <p class="petit">Auto s'adapte aux images par seconde. La qualité règle la distance d'affichage, les ombres et la résolution.</p>
+    </div>
+    <div class="actions"><button type="button" class="bouton" data-back>Retour</button></div>
+  </section>
+
+  <!-- Commandes -->
+  <section class="scr" id="s-keys" aria-label="Commandes" hidden>
+    <h2 class="titre-ecran">Commandes</h2>
+    <div class="feuille">
+      <dl class="touches">
+        <dt><kbd>Z</kbd> <kbd>W</kbd> <kbd>↑</kbd></dt><dd>gaz</dd>
+        <dt><kbd>S</kbd> <kbd>↓</kbd></dt><dd>freins (le pilote se redresse)</dd>
+        <dt><kbd>Q</kbd> <kbd>A</kbd> <kbd>←</kbd></dt><dd>gauche</dd>
+        <dt><kbd>D</kbd> <kbd>→</kbd></dt><dd>droite</dd>
+        <dt><kbd>C</kbd></dt><dd>changer de vue</dd>
+        <dt>Clic gauche + glisser</dt><dd>tourner la vue</dd>
+        <dt><kbd>R</kbd></dt><dd>remettre sur la route</dd>
+        <dt><kbd>M</kbd></dt><dd>couper ou rétablir le son</dd>
+        <dt><kbd>Échap</kbd></dt><dd>pause</dd>
+      </dl>
+      <p class="petit">Manette : RT gaz · LT frein · stick gauche pencher · stick droit caméra · Y caméra · X replacer · Start pause.</p>
+    </div>
+    <div class="actions"><button type="button" class="bouton" data-back>Retour</button></div>
+  </section>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
+<script type="module" src="./assets/three-compat.js" data-scripts="js/main.js"></script>
+</body>
+</html>
